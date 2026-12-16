@@ -1,0 +1,2395 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="WebGIS Persebaran TPS dan Jumlah Penduduk DKI Jakarta Tahun 2025">
+<meta name="theme-color" content="#142d4e">
+<title>Peta Interaktif | Persebaran TPS DKI Jakarta</title>
+
+<!-- GOOGLE FONTS (Sama dengan index.html) -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+
+<!-- LEAFLET & QGIS2WEB CSS -->
+<link rel="stylesheet" href="css/leaflet.css">
+<link rel="stylesheet" href="css/L.Control.Layers.Tree.css">
+<link rel="stylesheet" href="css/qgis2web.css">
+<link rel="stylesheet" href="css/fontawesome-all.min.css">
+<link rel="stylesheet" href="css/leaflet-search.css">
+<link rel="stylesheet" href="css/leaflet.photon.css">
+<link rel="stylesheet" href="css/leaflet-measure.css">
+<link rel="stylesheet" href="./custom_code/custom.css">
+
+<style>
+:root {
+    --navy: #142d4e;
+    --navy-dark: #0e213a;
+    --blue: #285f91;
+    --blue-mid: #3575ae;
+    --blue-soft: #eaf1f8;
+    --blue-tint: #f4f8fc;
+    --ink: #1b2b3a;
+    --muted: #647484;
+    --line: #dce6f0;
+    --page: #f6f8fa;
+    --shadow-sm: 0 4px 14px rgba(20, 45, 78, 0.08);
+    --shadow-md: 0 10px 28px rgba(20, 45, 78, 0.14);
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    font-family: "DM Sans", Arial, sans-serif;
+    color: var(--ink);
+    background: var(--page);
+}
+
+h1, h2, h3, .brand-title, .stat-number, .panel-title {
+    font-family: "Manrope", "DM Sans", sans-serif;
+}
+
+/* ================= TOP HEADER ================= */
+
+.top-header {
+    height: 68px;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 22px;
+    background: rgba(255, 255, 255, 0.98);
+    border-bottom: 1px solid var(--line);
+    position: relative;
+    z-index: 1100;
+    gap: 18px;
+}
+
+.brand,
+.brand:link,
+.brand:visited {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    text-decoration: none !important;
+    min-width: 240px;
+}
+
+.brand-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, var(--navy), var(--blue));
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 17px;
+    box-shadow: 0 4px 10px rgba(20, 45, 78, 0.18);
+    flex-shrink: 0;
+}
+
+.brand-text {
+    display: flex;
+    flex-direction: column;
+}
+
+.brand-title {
+    font-size: 15px;
+    font-weight: 800;
+    color: var(--navy);
+    line-height: 1.2;
+    letter-spacing: 0.4px;
+}
+
+.brand-subtitle {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--muted);
+}
+
+/* SEARCH BAR */
+
+.search-wrapper {
+    flex: 1;
+    max-width: 480px;
+    position: relative;
+}
+
+.header-search {
+    height: 40px;
+    display: flex;
+    align-items: center;
+    border: 1px solid #cbd9e6;
+    border-radius: 10px;
+    background: var(--blue-tint);
+    transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+    overflow: hidden;
+}
+
+.header-search:focus-within {
+    background: #ffffff;
+    border-color: var(--blue);
+    box-shadow: 0 0 0 3px rgba(40, 95, 145, 0.12);
+}
+
+.header-search input {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    border: none;
+    outline: none;
+    padding: 0 14px;
+    background: transparent;
+    font-family: "DM Sans", sans-serif;
+    font-size: 13px;
+    color: var(--ink);
+}
+
+.header-search input::placeholder {
+    color: #7d8e9f;
+}
+
+.search-clear-btn {
+    display: none;
+    background: transparent;
+    border: none;
+    color: var(--muted);
+    padding: 0 8px;
+    cursor: pointer;
+    font-size: 13px;
+}
+
+.search-clear-btn:hover {
+    color: var(--navy);
+}
+
+.header-search button.search-submit-btn {
+    width: 44px;
+    height: 100%;
+    border: none;
+    color: #ffffff;
+    background: var(--navy);
+    font-size: 14px;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+
+.header-search button.search-submit-btn:hover {
+    background: var(--blue);
+}
+
+.search-dropdown {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    right: 0;
+    background: #ffffff;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    box-shadow: var(--shadow-md);
+    max-height: 240px;
+    overflow-y: auto;
+    z-index: 1500;
+    display: none;
+}
+
+.search-dropdown.active {
+    display: block;
+}
+
+.search-item {
+    padding: 9px 14px;
+    font-size: 12.5px;
+    color: var(--ink);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid #f0f4f8;
+    transition: background 0.15s;
+}
+
+.search-item:last-child {
+    border-bottom: none;
+}
+
+.search-item:hover {
+    background: var(--blue-soft);
+}
+
+.search-item-badge {
+    font-size: 10.5px;
+    font-weight: 700;
+    color: var(--blue);
+    background: var(--blue-soft);
+    padding: 2px 8px;
+    border-radius: 5px;
+}
+
+/* HEADER NAV */
+
+.header-links {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.header-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 9px 15px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 700;
+    text-decoration: none !important;
+    color: #435466;
+    transition: all 0.2s;
+    border: 1px solid transparent;
+    background: transparent;
+    cursor: pointer;
+}
+
+.header-link:hover {
+    color: var(--navy);
+    background: var(--blue-soft);
+}
+
+.header-link.primary-home,
+.header-link.primary-home:link,
+.header-link.primary-home:visited,
+.header-link.primary-home:active {
+    background: var(--navy) !important;
+    color: #ffffff !important;
+    box-shadow: 0 3px 10px rgba(20, 45, 78, 0.16);
+}
+
+.header-link.primary-home:hover {
+    background: var(--blue) !important;
+    color: #ffffff !important;
+}
+
+.header-link.primary-home i {
+    color: #ffffff !important;
+}
+
+.mobile-panel-btn {
+    display: none;
+}
+
+/* ================= MAIN LAYOUT ================= */
+
+.dashboard {
+    height: calc(100vh - 68px);
+    width: 100%;
+    display: flex;
+    position: relative;
+}
+
+/* ================= SIDEBAR KIRI ================= */
+
+.sidebar {
+    width: 268px;
+    min-width: 268px;
+    height: 100%;
+    background: linear-gradient(180deg, var(--navy) 0%, var(--navy-dark) 100%);
+    color: #ffffff;
+    display: flex;
+    flex-direction: column;
+    padding: 16px 14px;
+    z-index: 900;
+    transition: width 0.25s ease, min-width 0.25s ease, transform 0.25s ease;
+    border-right: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.sidebar.collapsed {
+    width: 68px;
+    min-width: 68px;
+    padding: 16px 10px;
+}
+
+.sidebar-header-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 2px 8px 12px;
+}
+
+.sidebar-title {
+    font-size: 10.5px;
+    letter-spacing: 1.5px;
+    color: #9dc0e4;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.sidebar.collapsed .sidebar-title {
+    display: none;
+}
+
+.sidebar-collapse-btn {
+    width: 28px;
+    height: 28px;
+    border-radius: 7px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: rgba(255, 255, 255, 0.08);
+    color: #ffffff;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    transition: all 0.2s;
+    margin-left: auto;
+}
+
+.sidebar.collapsed .sidebar-collapse-btn {
+    margin: 0 auto;
+}
+
+.sidebar-collapse-btn:hover {
+    background: rgba(255, 255, 255, 0.18);
+}
+
+.sidebar-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.side-menu,
+a.side-menu,
+a.side-menu:link,
+a.side-menu:visited,
+a.side-menu:active {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+    border-radius: 9px;
+    text-decoration: none !important;
+    color: #ffffff !important;
+    font-size: 13.5px;
+    font-weight: 600;
+    transition: all 0.2s;
+    cursor: pointer;
+    border: none;
+    background: rgba(255, 255, 255, 0.05);
+    width: 100%;
+    text-align: left;
+    font-family: "DM Sans", sans-serif;
+}
+
+.side-menu i {
+    width: 18px;
+    font-size: 14px;
+    text-align: center;
+    color: #93c5f3 !important;
+    flex-shrink: 0;
+}
+
+.side-menu:hover,
+a.side-menu:hover {
+    background: var(--blue) !important;
+    color: #ffffff !important;
+}
+
+.side-menu:hover i {
+    color: #ffffff !important;
+}
+
+.sidebar.collapsed .side-menu {
+    justify-content: center;
+    padding: 11px 0;
+}
+
+.sidebar.collapsed .side-menu span {
+    display: none;
+}
+
+.sidebar-divider {
+    height: 1px;
+    background: rgba(255, 255, 255, 0.12);
+    margin: 12px 4px;
+}
+
+/* STATISTIK TPS PER KECAMATAN DI SIDEBAR */
+
+.kec-stats-box {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    margin-bottom: 12px;
+}
+
+.sidebar.collapsed .kec-stats-box {
+    display: none;
+}
+
+.kec-stats-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 4px 8px;
+}
+
+.kec-stats-heading {
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    color: #9dc0e4;
+}
+
+.kec-count-pill {
+    font-size: 10.5px;
+    font-weight: 700;
+    color: #ffffff;
+    background: rgba(255, 255, 255, 0.14);
+    padding: 2px 8px;
+    border-radius: 99px;
+}
+
+.kec-filter-wrap {
+    position: relative;
+    margin-bottom: 8px;
+}
+
+.kec-filter-wrap i {
+    position: absolute;
+    left: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 11px;
+    color: #9dc0e4;
+}
+
+.kec-filter-input {
+    width: 100%;
+    height: 32px;
+    padding: 0 10px 0 28px;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    background: rgba(255, 255, 255, 0.08);
+    color: #ffffff;
+    font-family: "DM Sans", sans-serif;
+    font-size: 12px;
+    outline: none;
+    transition: border-color 0.2s, background 0.2s;
+}
+
+.kec-filter-input::placeholder {
+    color: #8eb0d3;
+}
+
+.kec-filter-input:focus {
+    background: rgba(255, 255, 255, 0.14);
+    border-color: #7ab5eb;
+}
+
+.kec-list {
+    flex: 1;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding-right: 3px;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.25) transparent;
+}
+
+.kec-list::-webkit-scrollbar {
+    width: 4px;
+}
+
+.kec-list::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.25);
+    border-radius: 10px;
+}
+
+.kec-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    color: #ffffff;
+    cursor: pointer;
+    text-align: left;
+    font-family: "DM Sans", sans-serif;
+    transition: background 0.15s, border-color 0.15s, transform 0.15s;
+}
+
+.kec-item:hover {
+    background: rgba(53, 117, 174, 0.45);
+    border-color: rgba(147, 197, 243, 0.35);
+}
+
+.kec-item.active {
+    background: var(--blue);
+    border-color: #8cc2f2;
+}
+
+.kec-item-info {
+    min-width: 0;
+}
+
+.kec-item-name {
+    display: block;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #ffffff;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.kec-item-city {
+    display: block;
+    font-size: 10px;
+    color: #9dc0e4;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.kec-item-badge {
+    flex-shrink: 0;
+    font-size: 11px;
+    font-weight: 700;
+    color: #ffffff;
+    background: rgba(255, 255, 255, 0.14);
+    padding: 3px 8px;
+    border-radius: 6px;
+}
+
+.kec-empty {
+    text-align: center;
+    padding: 16px 8px;
+    font-size: 11.5px;
+    color: #9dc0e4;
+}
+
+/* SIDEBAR BOTTOM */
+
+.sidebar-bottom {
+    margin-top: auto;
+    padding: 12px 14px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.07);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: #c2daf2;
+    font-size: 11.5px;
+    line-height: 1.5;
+}
+
+.sidebar-bottom strong {
+    display: block;
+    font-family: "Manrope", sans-serif;
+    color: #ffffff;
+    font-size: 13.5px;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+    margin-bottom: 2px;
+}
+
+.sidebar.collapsed .sidebar-bottom {
+    display: none;
+}
+
+/* ================= MAP WORKSPACE ================= */
+
+.map-area {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    position: relative;
+    overflow: hidden;
+}
+
+#map {
+    width: 100%;
+    height: 100%;
+    background: #102238;
+    z-index: 1;
+}
+
+/* ================= TOP STATISTIC CARDS ================= */
+
+.statistics {
+    position: absolute;
+    z-index: 700;
+    top: 14px;
+    left: 14px;
+    right: 308px;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    pointer-events: none;
+}
+
+.stat-card {
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(10px);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    box-shadow: var(--shadow-sm);
+    padding: 11px 12px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    pointer-events: auto;
+    transition: transform 0.2s, box-shadow 0.2s;
+    min-width: 0;
+}
+
+.stat-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-md);
+}
+
+.stat-icon {
+    width: 36px;
+    height: 36px;
+    min-width: 36px;
+    border-radius: 9px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 15px;
+}
+
+.stat-icon.tone-1 {
+    background: var(--navy);
+    color: #ffffff;
+}
+
+.stat-icon.tone-2 {
+    background: var(--blue);
+    color: #ffffff;
+}
+
+.stat-icon.tone-3 {
+    background: var(--blue-mid);
+    color: #ffffff;
+}
+
+.stat-icon.tone-4 {
+    background: var(--blue-soft);
+    color: var(--blue);
+}
+
+.stat-info {
+    min-width: 0;
+    flex: 1;
+}
+
+.stat-label {
+    color: var(--muted);
+    font-size: 10.5px;
+    font-weight: 600;
+    margin-bottom: 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.stat-number {
+    color: var(--navy);
+    font-size: clamp(14.5px, 1.25vw, 17px);
+    font-weight: 800;
+    line-height: 1.2;
+    letter-spacing: -0.3px;
+    white-space: nowrap;
+}
+
+.stat-unit {
+    font-family: "DM Sans", sans-serif;
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--muted);
+}
+
+/* ================= RIGHT PANEL (LAYER & LEGENDA COMPACT) ================= */
+
+.right-panel {
+    position: absolute;
+    z-index: 750;
+    top: 14px;
+    right: 14px;
+    width: 280px;
+    max-height: calc(100% - 28px);
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding-bottom: 2px;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(20, 45, 78, 0.25) transparent;
+}
+
+.right-panel::-webkit-scrollbar {
+    width: 4px;
+}
+
+.right-panel::-webkit-scrollbar-thumb {
+    background: rgba(20, 45, 78, 0.25);
+    border-radius: 10px;
+}
+
+.panel-card {
+    flex-shrink: 0; /* Mencegah kartu terpotong saat tinggi layar terbatas */
+    background: rgba(255, 255, 255, 0.97);
+    backdrop-filter: blur(10px);
+    border-radius: 11px;
+    border: 1px solid var(--line);
+    box-shadow: var(--shadow-md);
+    overflow: hidden;
+}
+
+.panel-title {
+    background: linear-gradient(135deg, var(--navy), var(--blue));
+    color: #ffffff;
+    padding: 9px 13px;
+    font-size: 12.5px;
+    font-weight: 700;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    cursor: pointer;
+    user-select: none;
+}
+
+.panel-title-left {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+}
+
+.panel-title i.toggle-chevron {
+    font-size: 11px;
+    opacity: 0.9;
+    transition: transform 0.2s;
+}
+
+.panel-content {
+    padding: 9px 12px 11px;
+}
+
+.panel-content.collapsed {
+    display: none;
+}
+
+/* LAYER TOGGLE ROWS */
+
+.layer-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 5.5px 5px;
+    border-radius: 7px;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--ink);
+    cursor: pointer;
+    transition: background 0.15s;
+}
+
+.layer-row:hover {
+    background: var(--blue-tint);
+}
+
+.layer-info {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+.layer-badge-icon {
+    width: 21px;
+    height: 21px;
+    border-radius: 6px;
+    background: var(--blue-soft);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.sym-dot-mini {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: #5fdaff;
+    border: 1.5px solid #1b4f72;
+}
+
+.sym-line-mini {
+    width: 13px;
+    height: 3px;
+    border-radius: 2px;
+    background: #e5c927;
+}
+
+.sym-poly-mini {
+    width: 11px;
+    height: 11px;
+    border-radius: 3px;
+    background: linear-gradient(135deg, #ffaaaa, #ff3b3b);
+    border: 1px solid #b83232;
+}
+
+/* PILL SWITCH */
+
+.switch {
+    position: relative;
+    display: inline-block;
+    width: 32px;
+    height: 18px;
+    flex-shrink: 0;
+}
+
+.switch input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+}
+
+.slider {
+    position: absolute;
+    cursor: pointer;
+    inset: 0;
+    background-color: #cbd7e4;
+    transition: 0.25s;
+    border-radius: 18px;
+}
+
+.slider::before {
+    position: absolute;
+    content: "";
+    height: 12px;
+    width: 12px;
+    left: 3px;
+    bottom: 3px;
+    background-color: #ffffff;
+    transition: 0.25s;
+    border-radius: 50%;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+}
+
+.switch input:checked + .slider {
+    background-color: var(--blue);
+}
+
+.switch input:checked + .slider::before {
+    transform: translateX(14px);
+}
+
+/* BASEMAP BOX */
+
+.basemap-section {
+    margin-top: 7px;
+    padding-top: 7px;
+    border-top: 1px solid var(--line);
+}
+
+.section-mini-label {
+    font-size: 9.5px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: var(--muted);
+    margin-bottom: 5px;
+}
+
+.basemap-active-pill {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 10px;
+    border-radius: 7px;
+    background: var(--blue-soft);
+    border: 1px solid #c9dced;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--navy);
+}
+
+.basemap-active-pill span {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+}
+
+.basemap-status-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--blue);
+    box-shadow: 0 0 0 3px rgba(40, 95, 145, 0.2);
+}
+
+/* LEGEND STYLING */
+
+.legend-group-title {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--navy);
+    margin: 2px 0 6px;
+}
+
+.legend-group-title.spaced {
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid var(--line);
+}
+
+.legend-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 4.5px 0;
+    font-size: 11px;
+    color: #3a4f63;
+}
+
+.legend-dot {
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background: #5fdaff;
+    border: 1.5px solid #1b3b52;
+    flex: 0 0 11px;
+}
+
+.legend-line {
+    width: 16px;
+    height: 3px;
+    border-radius: 2px;
+    background: #fff66f;
+    border: 0.5px solid #8a8218;
+    flex: 0 0 16px;
+}
+
+.legend-color {
+    width: 16px;
+    height: 12px;
+    border: 1px solid rgba(35, 35, 35, 0.35);
+    border-radius: 3px;
+    flex: 0 0 16px;
+}
+
+.legend-note {
+    margin-top: 8px;
+    padding-top: 7px;
+    border-top: 1px solid var(--line);
+    color: var(--muted);
+    font-size: 9.5px;
+    line-height: 1.45;
+}
+
+/* ================= LEAFLET CONTROLS STYLING ================= */
+
+.leaflet-top.leaflet-left {
+    top: 90px !important;
+    left: 14px !important;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.leaflet-top.leaflet-left .leaflet-control {
+    margin: 0 !important;
+    border: 1px solid var(--line) !important;
+    border-radius: 10px !important;
+    box-shadow: var(--shadow-sm) !important;
+    overflow: hidden;
+    background: rgba(255, 255, 255, 0.97) !important;
+}
+
+.leaflet-control-zoom a,
+.map-custom-btn {
+    width: 36px !important;
+    height: 36px !important;
+    line-height: 36px !important;
+    color: var(--navy) !important;
+    background: transparent !important;
+    border: none !important;
+    border-bottom: 1px solid var(--line) !important;
+    font-size: 14px !important;
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+    text-decoration: none !important;
+}
+
+.leaflet-control-zoom a:last-child,
+.map-custom-btn:last-child {
+    border-bottom: none !important;
+}
+
+.leaflet-control-zoom a:hover,
+.map-custom-btn:hover {
+    background: var(--blue-soft) !important;
+    color: var(--blue) !important;
+}
+
+.leaflet-control-measure {
+    border: 1px solid var(--line) !important;
+    border-radius: 10px !important;
+    box-shadow: var(--shadow-sm) !important;
+    background: rgba(255, 255, 255, 0.97) !important;
+}
+
+.leaflet-control-measure .leaflet-control-measure-toggle,
+.leaflet-control-measure .leaflet-control-measure-toggle:hover {
+    width: 36px !important;
+    height: 36px !important;
+    background-image: none !important;
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
+    color: var(--navy) !important;
+    font-size: 14px !important;
+    text-decoration: none !important;
+}
+
+.leaflet-control-scale {
+    margin-left: 14px !important;
+    margin-bottom: 14px !important;
+}
+
+.leaflet-control-scale-line {
+    background: rgba(255, 255, 255, 0.9) !important;
+    border-color: var(--navy) !important;
+    color: var(--navy) !important;
+    font-family: "DM Sans", sans-serif !important;
+    font-weight: 700;
+    font-size: 10.5px !important;
+    border-radius: 0 0 4px 4px;
+}
+
+.leaflet-control-layers,
+.leaflet-control-search,
+.leaflet-photon {
+    display: none !important;
+}
+
+/* CUSTOM POPUP STYLING */
+
+.leaflet-popup-content-wrapper {
+    border-radius: 12px !important;
+    padding: 0 !important;
+    overflow: hidden;
+    box-shadow: var(--shadow-md) !important;
+    border: 1px solid var(--line);
+}
+
+.leaflet-popup-content {
+    margin: 0 !important;
+    min-width: 215px;
+    font-family: "DM Sans", sans-serif !important;
+    font-size: 12.5px;
+    line-height: 1.5;
+    color: var(--ink);
+}
+
+.popup-header {
+    background: linear-gradient(135deg, var(--navy), var(--blue));
+    color: #ffffff;
+    padding: 9px 14px;
+    font-family: "Manrope", sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+}
+
+.popup-body {
+    padding: 10px 14px 12px;
+}
+
+.popup-body table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.popup-body td {
+    padding: 5px 0;
+    border-bottom: 1px solid #eef3f8;
+}
+
+.popup-body tr:last-child td {
+    border-bottom: none;
+    padding-bottom: 0;
+}
+
+.popup-field-label {
+    display: block;
+    font-size: 10.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--muted);
+}
+
+.popup-field-value {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--navy);
+}
+
+.leaflet-popup-close-button {
+    color: #ffffff !important;
+    top: 7px !important;
+    right: 8px !important;
+}
+
+/* ================= MODAL TENTANG PETA ================= */
+
+.modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(14, 33, 58, 0.55);
+    backdrop-filter: blur(4px);
+    z-index: 2000;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+}
+
+.modal-backdrop.active {
+    display: flex;
+}
+
+.modal-box {
+    background: #ffffff;
+    width: 100%;
+    max-width: 540px;
+    border-radius: 14px;
+    border: 1px solid var(--line);
+    box-shadow: 0 20px 50px rgba(14, 33, 58, 0.25);
+    overflow: hidden;
+    animation: modalFadeIn 0.2s ease;
+}
+
+@keyframes modalFadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.modal-head {
+    background: linear-gradient(135deg, var(--navy), var(--blue));
+    color: #ffffff;
+    padding: 16px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.modal-head h3 {
+    font-size: 16px;
+    font-weight: 700;
+}
+
+.modal-close {
+    background: rgba(255, 255, 255, 0.15);
+    border: none;
+    color: #ffffff;
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 14px;
+}
+
+.modal-close:hover {
+    background: rgba(255, 255, 255, 0.28);
+}
+
+.modal-body {
+    padding: 20px;
+    font-size: 13.5px;
+    line-height: 1.75;
+    color: #46586b;
+}
+
+.modal-body p {
+    margin-bottom: 12px;
+}
+
+.modal-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 12px;
+}
+
+.modal-list li {
+    background: var(--blue-tint);
+    border: 1px solid var(--line);
+    padding: 9px 12px;
+    border-radius: 8px;
+    font-size: 12.5px;
+    color: var(--ink);
+}
+
+.modal-list strong {
+    color: var(--navy);
+}
+
+/* ================= RESPONSIVE ================= */
+
+@media (max-width: 1280px) {
+    .statistics {
+        right: 304px;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 9px;
+    }
+
+    .stat-card {
+        padding: 9px 12px;
+    }
+
+    .leaflet-top.leaflet-left {
+        top: 144px !important;
+    }
+}
+
+@media (max-width: 860px) {
+    .top-header {
+        height: auto;
+        min-height: 64px;
+        padding: 10px 14px;
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+
+    .brand {
+        min-width: 0;
+    }
+
+    .search-wrapper {
+        order: 3;
+        flex-basis: 100%;
+        max-width: none;
+    }
+
+    .dashboard {
+        height: calc(100vh - 114px);
+    }
+
+    .sidebar {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        transform: translateX(-100%);
+        box-shadow: var(--shadow-md);
+    }
+
+    .sidebar.mobile-open {
+        transform: translateX(0);
+    }
+
+    .mobile-panel-btn {
+        display: inline-flex;
+    }
+
+    .statistics {
+        top: 10px;
+        left: 10px;
+        right: 10px;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+    }
+
+    .stat-card {
+        padding: 8px 10px;
+        gap: 8px;
+    }
+
+    .stat-icon {
+        width: 32px;
+        height: 32px;
+        min-width: 32px;
+        font-size: 13px;
+    }
+
+    .stat-label {
+        font-size: 10px;
+    }
+
+    .stat-number {
+        font-size: 14px;
+    }
+
+    .leaflet-top.leaflet-left {
+        top: 134px !important;
+        left: 10px !important;
+    }
+
+    .right-panel {
+        top: auto;
+        bottom: 14px;
+        right: 10px;
+        left: 10px;
+        width: auto;
+        max-height: 55%;
+        display: none;
+    }
+
+    .right-panel.mobile-show {
+        display: flex;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<!-- ================= HEADER ================= -->
+<header class="top-header">
+
+    <a href="index.html" class="brand" title="Kembali ke Beranda">
+        <div class="brand-icon">
+            <i class="fas fa-map-marked-alt"></i>
+        </div>
+        <div class="brand-text">
+            <span class="brand-title">DKI JAKARTA</span>
+            <span class="brand-subtitle">Persebaran TPS</span>
+        </div>
+    </a>
+
+    <div class="search-wrapper">
+        <div class="header-search">
+            <input type="text" id="headerSearch" placeholder="Cari kecamatan atau lokasi di DKI Jakarta..." autocomplete="off">
+            <button type="button" id="searchClearBtn" class="search-clear-btn" title="Hapus pencarian">
+                <i class="fas fa-times"></i>
+            </button>
+            <button type="button" id="headerSearchButton" class="search-submit-btn" title="Cari lokasi">
+                <i class="fas fa-search"></i>
+            </button>
+        </div>
+        <div class="search-dropdown" id="searchDropdown"></div>
+    </div>
+
+    <div class="header-links">
+        <button type="button" class="header-link mobile-panel-btn" id="mobileSidebarToggle">
+            <i class="fas fa-chart-bar"></i> Statistik
+        </button>
+        <button type="button" class="header-link mobile-panel-btn" id="mobileRightPanelToggle">
+            <i class="fas fa-layer-group"></i> Layer
+        </button>
+        <a href="index.html" class="header-link primary-home">
+            <i class="fas fa-home"></i> Beranda
+        </a>
+    </div>
+
+</header>
+
+<!-- ================= DASHBOARD WORKSPACE ================= -->
+<div class="dashboard">
+
+    <!-- SIDEBAR KIRI: NAVIGASI & STATISTIK TPS PER KECAMATAN -->
+    <aside class="sidebar" id="sidebar">
+
+        <div class="sidebar-header-row">
+            <span class="sidebar-title">MENU & STATISTIK</span>
+            <button type="button" class="sidebar-collapse-btn" id="sidebarCollapseBtn" title="Perkecil / Perlebar Sidebar">
+                <i class="fas fa-chevron-left" id="sidebarCollapseIcon"></i>
+            </button>
+        </div>
+
+        <nav class="sidebar-nav">
+            <a href="index.html" class="side-menu">
+                <i class="fas fa-home"></i>
+                <span>Beranda</span>
+            </a>
+
+            <button type="button" class="side-menu" id="openAboutModal">
+                <i class="fas fa-info-circle"></i>
+                <span>Tentang Peta</span>
+            </button>
+        </nav>
+
+        <div class="sidebar-divider"></div>
+
+        <!-- STATISTIK JUMLAH TPS PER KECAMATAN -->
+        <div class="kec-stats-box">
+            <div class="kec-stats-header">
+                <span class="kec-stats-heading">TPS per Kecamatan</span>
+                <span class="kec-count-pill" id="totalKecBadge">44 Kec.</span>
+            </div>
+
+            <div class="kec-filter-wrap">
+                <i class="fas fa-search"></i>
+                <input type="text" id="kecFilterInput" class="kec-filter-input" placeholder="Filter nama kecamatan..." autocomplete="off">
+            </div>
+
+            <div class="kec-list" id="kecStatsList">
+                <!-- Diisi otomatis oleh JavaScript dari data TPS_3.js -->
+            </div>
+        </div>
+
+        <div class="sidebar-bottom">
+            <strong>DKI JAKARTA</strong>
+            Persebaran TPS<br>
+            Data Tahun 2025
+        </div>
+
+    </aside>
+
+    <!-- AREA PETA -->
+    <main class="map-area">
+
+        <!-- 4 KARTU STATISTIK ATAS -->
+        <section class="statistics" aria-label="Ringkasan statistik">
+
+            <div class="stat-card">
+                <div class="stat-icon tone-1">
+                    <i class="fas fa-trash-alt"></i>
+                </div>
+                <div class="stat-info">
+                    <div class="stat-label">Jumlah TPS</div>
+                    <div class="stat-number">1.292 <span class="stat-unit">Titik</span></div>
+                </div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-icon tone-2">
+                    <i class="fas fa-users"></i>
+                </div>
+                <div class="stat-info">
+                    <div class="stat-label">Jumlah Penduduk</div>
+                    <div class="stat-number">10.881.514 <span class="stat-unit">Jiwa</span></div>
+                </div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-icon tone-3">
+                    <i class="fas fa-city"></i>
+                </div>
+                <div class="stat-info">
+                    <div class="stat-label">Wilayah Administrasi</div>
+                    <div class="stat-number">44 <span class="stat-unit">Kecamatan</span></div>
+                </div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-icon tone-4">
+                    <i class="fas fa-calendar-check"></i>
+                </div>
+                <div class="stat-info">
+                    <div class="stat-label">Tahun Data</div>
+                    <div class="stat-number">2025</div>
+                </div>
+            </div>
+
+        </section>
+
+        <!-- PANEL KANAN: LAYER PETA & LEGENDA -->
+        <aside class="right-panel" id="rightPanel">
+
+            <!-- PANEL LAYER PETA -->
+            <div class="panel-card">
+                <div class="panel-title" data-toggle="layersContent">
+                    <span class="panel-title-left">
+                        <i class="fas fa-layer-group"></i> Layer Peta
+                    </span>
+                    <i class="fas fa-chevron-up toggle-chevron"></i>
+                </div>
+
+                <div class="panel-content" id="layersContent">
+
+                    <label class="layer-row" id="rowTPS">
+                        <span class="layer-info">
+                            <span class="layer-badge-icon">
+                                <span class="sym-dot-mini"></span>
+                            </span>
+                            <span>TPS</span>
+                        </span>
+                        <span class="switch">
+                            <input type="checkbox" id="toggleTPS" checked>
+                            <span class="slider"></span>
+                        </span>
+                    </label>
+
+                    <label class="layer-row" id="rowJalan">
+                        <span class="layer-info">
+                            <span class="layer-badge-icon">
+                                <span class="sym-line-mini"></span>
+                            </span>
+                            <span>Jaringan Jalan Lokal</span>
+                        </span>
+                        <span class="switch">
+                            <input type="checkbox" id="toggleJalan" checked>
+                            <span class="slider"></span>
+                        </span>
+                    </label>
+
+                    <label class="layer-row" id="rowPenduduk">
+                        <span class="layer-info">
+                            <span class="layer-badge-icon">
+                                <span class="sym-poly-mini"></span>
+                            </span>
+                            <span>Jumlah Penduduk</span>
+                        </span>
+                        <span class="switch">
+                            <input type="checkbox" id="togglePenduduk" checked>
+                            <span class="slider"></span>
+                        </span>
+                    </label>
+
+                    <div class="basemap-section">
+                        <div class="section-mini-label">Basemap</div>
+                        <div class="basemap-active-pill">
+                            <span>
+                                <i class="fas fa-satellite" style="color: var(--blue);"></i>
+                                Google Satellite
+                            </span>
+                            <span class="basemap-status-dot" title="Aktif"></span>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- PANEL LEGENDA -->
+            <div class="panel-card">
+                <div class="panel-title" data-toggle="legendContent">
+                    <span class="panel-title-left">
+                        <i class="fas fa-list-ul"></i> Legenda
+                    </span>
+                    <i class="fas fa-chevron-up toggle-chevron"></i>
+                </div>
+
+                <div class="panel-content" id="legendContent">
+
+                    <div class="legend-group-title">Objek Peta</div>
+
+                    <div class="legend-row">
+                        <span class="legend-dot"></span>
+                        <span>Lokasi TPS</span>
+                    </div>
+
+                    <div class="legend-row">
+                        <span class="legend-line"></span>
+                        <span>Jaringan Jalan Lokal</span>
+                    </div>
+
+                    <div class="legend-group-title spaced">Jumlah Penduduk (Jiwa)</div>
+
+                    <div class="legend-row">
+                        <span class="legend-color" style="background:#ffdddd;"></span>
+                        <span>12.714 – 153.385</span>
+                    </div>
+
+                    <div class="legend-row">
+                        <span class="legend-color" style="background:#ffaaaa;"></span>
+                        <span>153.386 – 294.057</span>
+                    </div>
+
+                    <div class="legend-row">
+                        <span class="legend-color" style="background:#ff5555;"></span>
+                        <span>294.058 – 434.729</span>
+                    </div>
+
+                    <div class="legend-row">
+                        <span class="legend-color" style="background:#ff0000;"></span>
+                        <span>434.730 – 575.401</span>
+                    </div>
+
+                    <div class="legend-note">
+                        Sumber: JakartaSatu dan Satu Data Jakarta (2025).
+                    </div>
+
+                </div>
+            </div>
+
+        </aside>
+
+        <!-- KANVAS PETA LEAFLET -->
+        <div id="map"></div>
+
+    </main>
+
+</div>
+
+<!-- MODAL TENTANG PETA -->
+<div class="modal-backdrop" id="aboutModal">
+    <div class="modal-box">
+        <div class="modal-head">
+            <h3>Tentang Peta Persebaran TPS DKI Jakarta</h3>
+            <button type="button" class="modal-close" id="closeAboutModal" title="Tutup">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        <div class="modal-body">
+            <p>
+                Persebaran penduduk dan lokasi fasilitas persampahan menjadi informasi penting dalam memahami kondisi pengelolaan sampah perkotaan. Perbedaan jumlah penduduk antarkecamatan memberikan gambaran karakteristik wilayah yang dapat dikaitkan dengan persebaran TPS. Melalui pendekatan spasial, informasi tersebut dapat dilihat secara lebih terstruktur berdasarkan lokasi dan kondisi wilayah di DKI Jakarta.
+            </p>
+            <ul class="modal-list">
+                <li><strong>Persebaran TPS (1.292 Titik):</strong> Menampilkan lokasi, pengawas, dan tipe Tempat Penampungan Sementara.</li>
+                <li><strong>Jaringan Jalan Lokal:</strong> Informasi pendukung aksesibilitas spasial di tiap wilayah.</li>
+                <li><strong>Jumlah Penduduk (44 Kecamatan):</strong> Klasifikasi jumlah penduduk tingkat kecamatan tahun 2025.</li>
+            </ul>
+        </div>
+    </div>
+</div>
+
+<!-- ================= JAVASCRIPT LIBRARIES ================= -->
+<script src="js/qgis2web_expressions.js"></script>
+<script src="js/leaflet.js"></script>
+<script src="js/L.Control.Layers.Tree.min.js"></script>
+<script src="js/leaflet.rotatedMarker.js"></script>
+<script src="js/leaflet.pattern.js"></script>
+<script src="js/leaflet-hash.js"></script>
+<script src="js/Autolinker.min.js"></script>
+<script src="js/rbush.min.js"></script>
+<script src="js/labelgun.min.js"></script>
+<script src="js/labels.js"></script>
+<script src="js/leaflet.photon.js"></script>
+<script src="js/leaflet-measure.js"></script>
+<script src="js/leaflet-search.js"></script>
+
+<!-- DATA GEOJSON QGIS2WEB -->
+<script src="data/jumlah_penduduk_per_kecamatan_jiwa_2025_1.js"></script>
+<script src="data/Jalan_2.js"></script>
+<script src="data/TPS_3.js"></script>
+
+<script>
+/* ==========================================
+   1. HITUNG JUMLAH TPS PER KECAMATAN
+========================================== */
+
+var tpsCountByKec = {};
+
+if (typeof json_TPS_3 !== 'undefined' && Array.isArray(json_TPS_3.features)) {
+    json_TPS_3.features.forEach(function(feat) {
+        var rawName = (feat.properties && feat.properties['WADMKC']) ? feat.properties['WADMKC'].toString().trim() : '';
+        if (rawName) {
+            var key = rawName.toUpperCase();
+            tpsCountByKec[key] = (tpsCountByKec[key] || 0) + 1;
+        }
+    });
+}
+
+
+/* ==========================================
+   2. INISIALISASI PETA & BASEMAP GOOGLE SATELLITE
+========================================== */
+
+var highlightLayer;
+
+function highlightFeature(e) {
+    highlightLayer = e.target;
+
+    if (
+        e.target.feature.geometry.type === 'LineString' ||
+        e.target.feature.geometry.type === 'MultiLineString'
+    ) {
+        highlightLayer.setStyle({
+            color: 'rgba(255,255,0,1)'
+        });
+    } else {
+        highlightLayer.setStyle({
+            fillColor: 'rgba(255,255,0,1)',
+            fillOpacity: 1
+        });
+    }
+}
+
+var initialBounds = [
+    [-6.378292843771688, 106.6651288726159],
+    [-6.056410992160806, 107.01690356616743]
+];
+
+var map = L.map('map', {
+    zoomControl: false,
+    maxZoom: 28,
+    minZoom: 1
+}).fitBounds(initialBounds);
+
+var hash = new L.Hash(map);
+
+map.attributionControl.setPrefix(
+    '<a href="https://github.com/qgis2web/qgis2web" target="_blank">qgis2web</a> · ' +
+    '<a href="https://leafletjs.com" target="_blank">Leaflet</a> · ' +
+    '<a href="https://qgis.org" target="_blank">QGIS</a>'
+);
+
+var autolinker = new Autolinker({
+    truncate: {
+        length: 30,
+        location: 'smart'
+    }
+});
+
+function removeEmptyRowsFromPopupContent(content, feature) {
+    var tempDiv = document.createElement('div');
+    tempDiv.innerHTML = content;
+    var rows = tempDiv.querySelectorAll('tr');
+
+    for (var i = 0; i < rows.length; i++) {
+        var td = rows[i].querySelector('td.visible-with-data');
+        var key = td ? td.id : '';
+        if (
+            td &&
+            td.classList.contains('visible-with-data') &&
+            feature.properties[key] == null
+        ) {
+            rows[i].parentNode.removeChild(rows[i]);
+        }
+    }
+    return tempDiv.innerHTML;
+}
+
+/* Basemap: Google Satellite */
+map.createPane('pane_GoogleSatellite_0');
+map.getPane('pane_GoogleSatellite_0').style.zIndex = 400;
+
+var layer_GoogleSatellite_0 = L.tileLayer(
+    'https://mt1.google.com/vt/lyrs=s&x={x}&y={y}&z={z}',
+    {
+        pane: 'pane_GoogleSatellite_0',
+        opacity: 1,
+        attribution: 'Map data &copy; Google Satellite',
+        maxZoom: 20
+    }
+);
+map.addLayer(layer_GoogleSatellite_0);
+
+
+/* ==========================================
+   3. KONTROL NAVIGASI PETA (KIRI ATAS)
+========================================== */
+
+L.control.zoom({
+    position: 'topleft'
+}).addTo(map);
+
+var mapToolsControl = L.control({ position: 'topleft' });
+
+mapToolsControl.onAdd = function() {
+    var container = L.DomUtil.create('div', 'leaflet-bar');
+
+    var resetBtn = L.DomUtil.create('a', 'map-custom-btn', container);
+    resetBtn.href = '#';
+    resetBtn.title = 'Kembali ke tampilan awal';
+    resetBtn.innerHTML = '<i class="fas fa-home"></i>';
+    L.DomEvent.on(resetBtn, 'click', function(e) {
+        L.DomEvent.stop(e);
+        map.fitBounds(initialBounds);
+        document.querySelectorAll('.kec-item.active').forEach(function(el) {
+            el.classList.remove('active');
+        });
+    });
+
+    var locateBtn = L.DomUtil.create('a', 'map-custom-btn', container);
+    locateBtn.href = '#';
+    locateBtn.title = 'Tampilkan lokasi saya';
+    locateBtn.innerHTML = '<i class="fas fa-crosshairs"></i>';
+    L.DomEvent.on(locateBtn, 'click', function(e) {
+        L.DomEvent.stop(e);
+        map.locate({ setView: true, maxZoom: 16 });
+    });
+
+    var fullBtn = L.DomUtil.create('a', 'map-custom-btn', container);
+    fullBtn.href = '#';
+    fullBtn.title = 'Tampilan layar penuh';
+    fullBtn.innerHTML = '<i class="fas fa-expand"></i>';
+    L.DomEvent.on(fullBtn, 'click', function(e) {
+        L.DomEvent.stop(e);
+        var mapElement = document.getElementById('map');
+        if (!document.fullscreenElement && mapElement.requestFullscreen) {
+            mapElement.requestFullscreen();
+        } else if (document.exitFullscreen) {
+            document.exitFullscreen();
+        }
+    });
+
+    L.DomEvent.disableClickPropagation(container);
+    return container;
+};
+mapToolsControl.addTo(map);
+
+var currentLocationMarker = null;
+
+map.on('locationfound', function(e) {
+    if (currentLocationMarker) {
+        map.removeLayer(currentLocationMarker);
+    }
+    currentLocationMarker = L.circleMarker(e.latlng, {
+        radius: 8,
+        color: '#ffffff',
+        weight: 3,
+        fillColor: '#285f91',
+        fillOpacity: 1
+    }).addTo(map).bindPopup(
+        '<div class="popup-header">Lokasi Perangkat Anda</div>' +
+        '<div class="popup-body">Posisi terdeteksi saat ini.</div>'
+    ).openPopup();
+});
+
+map.on('locationerror', function() {
+    alert('Lokasi tidak dapat ditampilkan. Pastikan izin lokasi browser aktif.');
+});
+
+var measureControl = new L.Control.Measure({
+    position: 'topleft',
+    primaryLengthUnit: 'meters',
+    secondaryLengthUnit: 'kilometers',
+    primaryAreaUnit: 'sqmeters',
+    secondaryAreaUnit: 'hectares'
+});
+measureControl.addTo(map);
+
+var measureButton = document.getElementsByClassName('leaflet-control-measure-toggle')[0];
+if (measureButton) {
+    measureButton.innerHTML = '';
+    measureButton.className += ' fas fa-ruler';
+    measureButton.title = 'Ukur jarak atau luas';
+}
+
+L.control.scale({
+    position: 'bottomleft',
+    metric: true,
+    imperial: false
+}).addTo(map);
+
+
+/* ==========================================
+   4. LAYER DATA SPASIAL & POPUP
+========================================== */
+
+function formatAngka(val) {
+    if (val === null || val === undefined || val === '') return '-';
+    var num = Number(val);
+    return isNaN(num) ? val : num.toLocaleString('id-ID');
+}
+
+/* LAYER 1: JUMLAH PENDUDUK PER KECAMATAN */
+function pop_jumlah_penduduk_per_kecamatan_jiwa_2025_1(feature, layer) {
+    layer.on({
+        mouseout: function(e) {
+            for (var i in e.target._eventParents) {
+                if (typeof e.target._eventParents[i].resetStyle === 'function') {
+                    e.target._eventParents[i].resetStyle(e.target);
+                }
+            }
+        },
+        mouseover: highlightFeature
+    });
+
+    var kecName = (feature.properties['WADMKC'] ?? '').toString().trim();
+    var jumlahTPSKec = tpsCountByKec[kecName.toUpperCase()] || 0;
+
+    var popupContent =
+        '<div class="popup-header">Informasi Wilayah Kecamatan</div>' +
+        '<div class="popup-body"><table>' +
+        '<tr><td><span class="popup-field-label">Kecamatan</span>' +
+        '<span class="popup-field-value">' + (kecName || '-') + '</span></td></tr>' +
+        '<tr><td><span class="popup-field-label">Kota Administrasi</span>' +
+        '<span class="popup-field-value">' + (feature.properties['WADMKK'] ?? '-') + '</span></td></tr>' +
+        '<tr><td><span class="popup-field-label">Jumlah TPS</span>' +
+        '<span class="popup-field-value">' + formatAngka(jumlahTPSKec) + ' Titik TPS</span></td></tr>' +
+        '<tr><td><span class="popup-field-label">Jumlah Penduduk (2025)</span>' +
+        '<span class="popup-field-value">' + formatAngka(feature.properties['jmlh_pend']) + ' Jiwa</span></td></tr>' +
+        '</table></div>';
+
+    popupContent = removeEmptyRowsFromPopupContent(popupContent, feature);
+    layer.bindPopup(popupContent, { maxHeight: 400 });
+}
+
+function style_jumlah_penduduk_per_kecamatan_jiwa_2025_1_0(feature) {
+    var value = feature.properties['jmlh_pend'];
+    var fillColor = '#ffdddd';
+
+    if (value > 153385.75 && value <= 294057.5) {
+        fillColor = '#ffaaaa';
+    } else if (value > 294057.5 && value <= 434729.25) {
+        fillColor = '#ff5555';
+    } else if (value > 434729.25 && value <= 575401) {
+        fillColor = '#ff0000';
+    }
+
+    return {
+        pane: 'pane_jumlah_penduduk_per_kecamatan_jiwa_2025_1',
+        opacity: 1,
+        color: 'rgba(35,35,35,1)',
+        weight: 1,
+        fill: true,
+        fillOpacity: 1,
+        fillColor: fillColor,
+        interactive: true
+    };
+}
+
+map.createPane('pane_jumlah_penduduk_per_kecamatan_jiwa_2025_1');
+map.getPane('pane_jumlah_penduduk_per_kecamatan_jiwa_2025_1').style.zIndex = 401;
+map.getPane('pane_jumlah_penduduk_per_kecamatan_jiwa_2025_1').style['mix-blend-mode'] = 'normal';
+
+var layer_jumlah_penduduk_per_kecamatan_jiwa_2025_1 = new L.geoJson(
+    json_jumlah_penduduk_per_kecamatan_jiwa_2025_1,
+    {
+        interactive: true,
+        pane: 'pane_jumlah_penduduk_per_kecamatan_jiwa_2025_1',
+        onEachFeature: pop_jumlah_penduduk_per_kecamatan_jiwa_2025_1,
+        style: style_jumlah_penduduk_per_kecamatan_jiwa_2025_1_0
+    }
+);
+map.addLayer(layer_jumlah_penduduk_per_kecamatan_jiwa_2025_1);
+
+
+/* LAYER 2: JARINGAN JALAN LOKAL */
+function pop_Jalan_2(feature, layer) {
+    layer.on({
+        mouseout: function(e) {
+            for (var i in e.target._eventParents) {
+                if (typeof e.target._eventParents[i].resetStyle === 'function') {
+                    e.target._eventParents[i].resetStyle(e.target);
+                }
+            }
+        },
+        mouseover: highlightFeature
+    });
+
+    var popupContent =
+        '<div class="popup-header">Jaringan Jalan</div>' +
+        '<div class="popup-body"><table>' +
+        '<tr><td><span class="popup-field-label">Kelas Jalan</span>' +
+        '<span class="popup-field-value">' + (feature.properties['KELAS_JALAN'] ?? '-') + '</span></td></tr>' +
+        '</table></div>';
+
+    layer.bindPopup(popupContent, { maxHeight: 400 });
+}
+
+function style_Jalan_2_0() {
+    return {
+        pane: 'pane_Jalan_2',
+        opacity: 1,
+        color: 'rgba(255,246,111,1)',
+        lineCap: 'square',
+        lineJoin: 'bevel',
+        weight: 1,
+        fillOpacity: 0,
+        interactive: true
+    };
+}
+
+map.createPane('pane_Jalan_2');
+map.getPane('pane_Jalan_2').style.zIndex = 402;
+map.getPane('pane_Jalan_2').style['mix-blend-mode'] = 'normal';
+
+var layer_Jalan_2 = new L.geoJson(json_Jalan_2, {
+    interactive: true,
+    pane: 'pane_Jalan_2',
+    onEachFeature: pop_Jalan_2,
+    style: style_Jalan_2_0
+});
+map.addLayer(layer_Jalan_2);
+
+
+/* LAYER 3: PERSEBARAN TPS */
+function pop_TPS_3(feature, layer) {
+    layer.on({
+        mouseout: function(e) {
+            for (var i in e.target._eventParents) {
+                if (typeof e.target._eventParents[i].resetStyle === 'function') {
+                    e.target._eventParents[i].resetStyle(e.target);
+                }
+            }
+        },
+        mouseover: highlightFeature
+    });
+
+    var popupContent =
+        '<div class="popup-header">Informasi Lokasi TPS</div>' +
+        '<div class="popup-body"><table>' +
+        '<tr><td><span class="popup-field-label">Kecamatan</span>' +
+        '<span class="popup-field-value">' + (feature.properties['WADMKC'] ?? '-') + '</span></td></tr>' +
+        '<tr><td><span class="popup-field-label">Pengawas</span>' +
+        '<span class="popup-field-value">' + (feature.properties['PENGAWAS'] ?? '-') + '</span></td></tr>' +
+        '<tr><td><span class="popup-field-label">Tipe TPS</span>' +
+        '<span class="popup-field-value">' + (feature.properties['TIPE'] ?? '-') + '</span></td></tr>' +
+        '</table></div>';
+
+    layer.bindPopup(popupContent, { maxHeight: 400 });
+}
+
+function style_TPS_3_0() {
+    return {
+        pane: 'pane_TPS_3',
+        radius: 3.2,
+        opacity: 1,
+        color: 'rgba(35,35,35,1)',
+        weight: 1,
+        fill: true,
+        fillOpacity: 1,
+        fillColor: 'rgba(95,218,253,1)',
+        interactive: true
+    };
+}
+
+map.createPane('pane_TPS_3');
+map.getPane('pane_TPS_3').style.zIndex = 403;
+map.getPane('pane_TPS_3').style['mix-blend-mode'] = 'normal';
+
+var layer_TPS_3 = new L.geoJson(json_TPS_3, {
+    interactive: true,
+    pane: 'pane_TPS_3',
+    onEachFeature: pop_TPS_3,
+    pointToLayer: function(feature, latlng) {
+        return L.circleMarker(latlng, style_TPS_3_0(feature));
+    }
+});
+map.addLayer(layer_TPS_3);
+
+
+/* ==========================================
+   5. RENDER DAFTAR STATISTIK TPS PER KECAMATAN DI SIDEBAR
+========================================== */
+
+var toggleTPS = document.getElementById('toggleTPS');
+var toggleJalan = document.getElementById('toggleJalan');
+var togglePenduduk = document.getElementById('togglePenduduk');
+var sidebar = document.getElementById('sidebar');
+
+var kecamatanDataList = [];
+
+layer_jumlah_penduduk_per_kecamatan_jiwa_2025_1.eachLayer(function(lyr) {
+    var namaKec = (lyr.feature.properties['WADMKC'] || '').toString().trim();
+    var namaKota = (lyr.feature.properties['WADMKK'] || '').toString().trim();
+    var jumlahTPS = tpsCountByKec[namaKec.toUpperCase()] || 0;
+
+    if (namaKec) {
+        kecamatanDataList.push({
+            nama: namaKec,
+            kota: namaKota,
+            tps: jumlahTPS,
+            layer: lyr
+        });
+    }
+});
+
+kecamatanDataList.sort(function(a, b) {
+    return b.tps - a.tps || a.nama.localeCompare(b.nama);
+});
+
+var kecStatsListEl = document.getElementById('kecStatsList');
+var totalKecBadgeEl = document.getElementById('totalKecBadge');
+var kecFilterInputEl = document.getElementById('kecFilterInput');
+
+function zoomToKecamatanLayer(targetLayer) {
+    if (!togglePenduduk.checked) {
+        togglePenduduk.checked = true;
+        map.addLayer(layer_jumlah_penduduk_per_kecamatan_jiwa_2025_1);
+    }
+    if (!toggleTPS.checked) {
+        toggleTPS.checked = true;
+        map.addLayer(layer_TPS_3);
+    }
+    var bounds = targetLayer.getBounds();
+    map.fitBounds(bounds, { padding: [50, 50], maxZoom: 14 });
+    targetLayer.openPopup(bounds.getCenter());
+}
+
+function renderKecStatsList(filterText) {
+    var query = (filterText || '').trim().toLowerCase();
+    var filtered = kecamatanDataList.filter(function(item) {
+        return item.nama.toLowerCase().indexOf(query) !== -1 ||
+               item.kota.toLowerCase().indexOf(query) !== -1;
+    });
+
+    totalKecBadgeEl.textContent = filtered.length + ' Kec.';
+    kecStatsListEl.innerHTML = '';
+
+    if (filtered.length === 0) {
+        kecStatsListEl.innerHTML = '<div class="kec-empty">Kecamatan tidak ditemukan</div>';
+        return;
+    }
+
+    filtered.forEach(function(item) {
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'kec-item';
+        btn.title = 'Klik untuk melihat ' + item.nama + ' (' + item.tps + ' TPS)';
+        btn.innerHTML =
+            '<span class="kec-item-info">' +
+                '<span class="kec-item-name">' + item.nama + '</span>' +
+                '<span class="kec-item-city">' + (item.kota || 'DKI Jakarta') + '</span>' +
+            '</span>' +
+            '<span class="kec-item-badge">' + item.tps + ' TPS</span>';
+
+        btn.addEventListener('click', function() {
+            document.querySelectorAll('.kec-item.active').forEach(function(el) {
+                el.classList.remove('active');
+            });
+            btn.classList.add('active');
+            zoomToKecamatanLayer(item.layer);
+            sidebar.classList.remove('mobile-open');
+        });
+
+        kecStatsListEl.appendChild(btn);
+    });
+}
+
+renderKecStatsList('');
+
+kecFilterInputEl.addEventListener('input', function() {
+    renderKecStatsList(this.value);
+});
+
+
+/* ==========================================
+   6. INTERAKSI PANEL KANAN, SIDEBAR & MODAL
+========================================== */
+
+toggleTPS.addEventListener('change', function() {
+    if (this.checked) {
+        map.addLayer(layer_TPS_3);
+    } else {
+        map.removeLayer(layer_TPS_3);
+    }
+});
+
+toggleJalan.addEventListener('change', function() {
+    if (this.checked) {
+        map.addLayer(layer_Jalan_2);
+    } else {
+        map.removeLayer(layer_Jalan_2);
+    }
+});
+
+togglePenduduk.addEventListener('change', function() {
+    if (this.checked) {
+        map.addLayer(layer_jumlah_penduduk_per_kecamatan_jiwa_2025_1);
+    } else {
+        map.removeLayer(layer_jumlah_penduduk_per_kecamatan_jiwa_2025_1);
+    }
+});
+
+/* Collapse / Expand Panel Kanan */
+document.querySelectorAll('.panel-title[data-toggle]').forEach(function(title) {
+    title.addEventListener('click', function() {
+        var content = document.getElementById(this.getAttribute('data-toggle'));
+        content.classList.toggle('collapsed');
+        var icon = this.querySelector('i.toggle-chevron');
+        if (icon) {
+            icon.className = content.classList.contains('collapsed')
+                ? 'fas fa-chevron-down toggle-chevron'
+                : 'fas fa-chevron-up toggle-chevron';
+        }
+    });
+});
+
+/* Sidebar Collapse Desktop */
+var sidebarCollapseBtn = document.getElementById('sidebarCollapseBtn');
+var sidebarCollapseIcon = document.getElementById('sidebarCollapseIcon');
+
+sidebarCollapseBtn.addEventListener('click', function() {
+    sidebar.classList.toggle('collapsed');
+    sidebarCollapseIcon.className = sidebar.classList.contains('collapsed')
+        ? 'fas fa-chevron-right'
+        : 'fas fa-chevron-left';
+    setTimeout(function() {
+        map.invalidateSize();
+    }, 260);
+});
+
+/* Modal Tentang Peta */
+var aboutModal = document.getElementById('aboutModal');
+document.getElementById('openAboutModal').addEventListener('click', function() {
+    aboutModal.classList.add('active');
+    sidebar.classList.remove('mobile-open');
+});
+document.getElementById('closeAboutModal').addEventListener('click', function() {
+    aboutModal.classList.remove('active');
+});
+aboutModal.addEventListener('click', function(e) {
+    if (e.target === aboutModal) {
+        aboutModal.classList.remove('active');
+    }
+});
+
+/* Mobile Toggles */
+document.getElementById('mobileSidebarToggle').addEventListener('click', function() {
+    sidebar.classList.toggle('mobile-open');
+});
+document.getElementById('mobileRightPanelToggle').addEventListener('click', function() {
+    document.getElementById('rightPanel').classList.toggle('mobile-show');
+});
+
+
+/* ==========================================
+   7. PENCARIAN KECAMATAN & ALAMAT (HEADER)
+========================================== */
+
+var photonControl = L.control.photon({
+    url: 'https://nominatim.openstreetmap.org/search?format=geojson&addressdetails=1&',
+    feedbackLabel: '',
+    position: 'topleft',
+    includePosition: true,
+    initial: true
+}).addTo(map);
+
+var photonInput = photonControl._container.querySelector('input');
+var selectedLocationLayer = null;
+var selectedLocationMarker = null;
+
+photonControl.on('selected', function(e) {
+    if (selectedLocationLayer) map.removeLayer(selectedLocationLayer);
+    if (selectedLocationMarker) map.removeLayer(selectedLocationMarker);
+
+    selectedLocationLayer = L.geoJSON(e.choice).addTo(map);
+    var selectedFeature = selectedLocationLayer.getLayers()[0];
+    var selectedLatLng = selectedFeature.getLatLng
+        ? selectedFeature.getLatLng()
+        : selectedFeature.getBounds().getCenter();
+
+    var locationName =
+        e.choice.properties.label ||
+        e.choice.properties.display_name ||
+        'Lokasi terpilih';
+
+    selectedLocationMarker = L.marker(selectedLatLng)
+        .bindPopup(
+            '<div class="popup-header">Hasil Pencarian</div>' +
+            '<div class="popup-body">' + locationName + '</div>'
+        )
+        .addTo(map)
+        .openPopup();
+
+    map.setView(selectedLatLng, 16);
+});
+
+var kecamatanSearch = new L.Control.Search({
+    layer: layer_jumlah_penduduk_per_kecamatan_jiwa_2025_1,
+    initial: false,
+    hideMarkerOnCollapse: true,
+    propertyName: 'WADMKC',
+    position: 'topleft',
+    textPlaceholder: 'Cari kecamatan...'
+});
+map.addControl(kecamatanSearch);
+
+var headerSearchInput = document.getElementById('headerSearch');
+var searchDropdown = document.getElementById('searchDropdown');
+var searchClearBtn = document.getElementById('searchClearBtn');
+
+function updateSearchSuggestions() {
+    var query = headerSearchInput.value.trim().toLowerCase();
+    searchClearBtn.style.display = query ? 'block' : 'none';
+
+    if (!query) {
+        searchDropdown.classList.remove('active');
+        searchDropdown.innerHTML = '';
+        return;
+    }
+
+    var matches = kecamatanDataList.filter(function(item) {
+        return item.nama.toLowerCase().indexOf(query) !== -1 ||
+               item.kota.toLowerCase().indexOf(query) !== -1;
+    });
+
+    searchDropdown.innerHTML = '';
+
+    if (matches.length > 0) {
+        matches.slice(0, 8).forEach(function(item) {
+            var div = document.createElement('div');
+            div.className = 'search-item';
+            div.innerHTML =
+                '<span><strong>' + item.nama + '</strong> · <small style="color:var(--muted)">' + item.kota + '</small></span>' +
+                '<span class="search-item-badge">' + item.tps + ' TPS</span>';
+            div.addEventListener('click', function() {
+                headerSearchInput.value = item.nama;
+                searchDropdown.classList.remove('active');
+                zoomToKecamatanLayer(item.layer);
+            });
+            searchDropdown.appendChild(div);
+        });
+        searchDropdown.classList.add('active');
+    } else {
+        searchDropdown.classList.remove('active');
+    }
+}
+
+function executeHeaderSearch() {
+    var query = headerSearchInput.value.trim().toLowerCase();
+    if (!query) return;
+
+    var found = kecamatanDataList.find(function(item) {
+        return item.nama.toLowerCase().indexOf(query) !== -1;
+    });
+
+    searchDropdown.classList.remove('active');
+
+    if (found) {
+        zoomToKecamatanLayer(found.layer);
+    } else if (photonInput) {
+        photonInput.value = headerSearchInput.value.trim();
+        photonInput.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+}
+
+headerSearchInput.addEventListener('input', updateSearchSuggestions);
+headerSearchInput.addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') {
+        e.preventDefault();
+        executeHeaderSearch();
+    }
+});
+document.getElementById('headerSearchButton').addEventListener('click', executeHeaderSearch);
+searchClearBtn.addEventListener('click', function() {
+    headerSearchInput.value = '';
+    searchClearBtn.style.display = 'none';
+    searchDropdown.classList.remove('active');
+    if (selectedLocationLayer) map.removeLayer(selectedLocationLayer);
+    if (selectedLocationMarker) map.removeLayer(selectedLocationMarker);
+});
+
+document.addEventListener('click', function(e) {
+    if (!e.target.closest('.search-wrapper')) {
+        searchDropdown.classList.remove('active');
+    }
+});
+
+
+/* ==========================================
+   8. PENYESUAIAN UKURAN KANVAS PETA
+========================================== */
+
+setTimeout(function() {
+    map.invalidateSize();
+}, 300);
+
+document.addEventListener('fullscreenchange', function() {
+    setTimeout(function() {
+        map.invalidateSize();
+    }, 200);
+});
+</script>
+
+<script src="./custom_code/custom.js"></script>
+
+</body>
+</html>
